@@ -25,7 +25,12 @@ class VerifyOtpActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_verify_otp)
-        val phoneNum: String = intent.getStringExtra("phone").toString()
+        val phoneNum = intent.getStringExtra("phone")
+        if (phoneNum.isNullOrBlank()) {
+            Toast.makeText(this, "Invalid phone number", Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
         auth = Firebase.auth
         tvVerifiedPhoneNumber.text = phoneNum
         numInText.text = phoneNum
@@ -36,10 +41,11 @@ class VerifyOtpActivity : AppCompatActivity() {
             flProgressBar.visibility = View.GONE
         }
         otpSumbitBtn.setOnClickListener {
-            if (tvInputOtp.text.isEmpty()){
+            val otp = tvInputOtp.text.toString().trim()
+            if (otp.isEmpty()) {
                 tvInputOtp.error = "Invalid OTP"
-            }else{
-                verifyCode(tvInputOtp.text.toString())
+            } else {
+                verifyCode(otp)
             }
         }
 
@@ -71,14 +77,17 @@ class VerifyOtpActivity : AppCompatActivity() {
         }
 
     private fun verifyCode(code: String) {
+        val currentVerificationCode = verificationCode
+        if (currentVerificationCode.isNullOrBlank()) {
+            Toast.makeText(this, "Verification code not sent yet. Please wait.", Toast.LENGTH_SHORT).show()
+            return
+        }
         val credential: PhoneAuthCredential =
-            PhoneAuthProvider.getCredential(verificationCode.toString(), code)
+            PhoneAuthProvider.getCredential(currentVerificationCode, code)
         siginTheUserByCredntials(credential)
     }
 
     private fun siginTheUserByCredntials(credential: PhoneAuthCredential) {
-
-        val firebaseAuth = FirebaseAuth.getInstance()
         auth.signInWithCredential(credential)
             .addOnCompleteListener(OnCompleteListener<AuthResult>() {
                 if (it.isSuccessful) {

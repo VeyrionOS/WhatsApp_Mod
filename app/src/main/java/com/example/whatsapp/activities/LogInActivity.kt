@@ -17,12 +17,12 @@ class LogInActivity : AppCompatActivity() {
         }
 
         nextPhnBtn.setOnClickListener {
-            if (tvPhoneNumber.text.length<10){
+            val phone = tvPhoneNumber.text.toString().trim()
+            if (phone.length < 10) {
                 tvPhoneNumber.error = "Invalid Number"
-
-            }else{
-                val intent = Intent(this@LogInActivity,VerifyOtpActivity::class.java)
-                intent.putExtra("phone",tvPhoneNumber.text.toString())
+            } else {
+                val intent = Intent(this@LogInActivity, VerifyOtpActivity::class.java)
+                intent.putExtra("phone", phone)
                 startActivity(intent)
             }
         }

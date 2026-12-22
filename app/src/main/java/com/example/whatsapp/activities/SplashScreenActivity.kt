@@ -15,23 +15,30 @@ class SplashScreenActivity : AppCompatActivity() {
     private val SPLACH_TIME: Long = 3000//1 sec
 
 
+    private val handler by lazy { Handler(mainLooper) }
+    private val navigateRunnable = Runnable {
+        /* Check if the user is already signed In, If yes directly show me all the participants screen
+        or else navigate him to Login screen
+        */
+        if (auth.currentUser != null) {
+            val intent = Intent(this@SplashScreenActivity, HomeActivity::class.java)
+            startActivity(intent)
+        } else {
+            val intent = Intent(this@SplashScreenActivity, LogInActivity::class.java)
+            startActivity(intent)
+        }
+        finish()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         auth = Firebase.auth
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_splash_screen)
-        Handler(mainLooper).postDelayed({
+        handler.postDelayed(navigateRunnable, SPLACH_TIME)
+    }
 
-            /* Check if the user is already signed In, If yes directly show me all the participants screen
-            or else navigate him to Login screen
-            */
-            if (auth.currentUser != null) {
-                val intent = Intent(this@SplashScreenActivity, HomeActivity::class.java)
-                startActivity(intent)
-            } else {
-                val intent = Intent(this@SplashScreenActivity, LogInActivity::class.java)
-                startActivity(intent)
-            }
-            finish()
-        }, 3000)
+    override fun onDestroy() {
+        handler.removeCallbacks(navigateRunnable)
+        super.onDestroy()
     }
 }

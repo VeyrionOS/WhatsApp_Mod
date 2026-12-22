@@ -87,12 +87,15 @@ image_profile.setOnClickListener(this)
         when (requestCode) {
             CAMERA_REQUEST_CODE -> {
                 if (resultCode == Activity.RESULT_OK && data != null) {
-                    img= image_profile.setImageBitmap(data.extras?.get("data") as Bitmap).toString()
-                    image_profile.setImageBitmap(data.extras?.get("data") as Bitmap)
+                    val bitmap = data.extras?.get("data") as? Bitmap
+                    if (bitmap != null) {
+                        image_profile.setImageBitmap(bitmap)
+                        img = bitmap.toString()
+                    }
                 }
             }
             else -> {
-                Toast.makeText(this, "Unrecognized request code", Toast.LENGTH_SHORT)
+                Toast.makeText(this, "Unrecognized request code", Toast.LENGTH_SHORT).show()
             }
         }
     }

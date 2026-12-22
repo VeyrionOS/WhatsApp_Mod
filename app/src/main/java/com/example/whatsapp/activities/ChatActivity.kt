@@ -19,6 +19,9 @@ class ChatActivity : AppCompatActivity() {
     private lateinit var chatAdapter: ChatScreenAdapter
     private var receiverId: String? = null
     private lateinit var databaseReference: DatabaseReference
+    private lateinit var messagesReference: DatabaseReference
+    private var usersListener: ValueEventListener? = null
+    private var messagesListener: ValueEventListener? = null
     private var userList = mutableListOf<Users>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,16 +34,17 @@ class ChatActivity : AppCompatActivity() {
         setRecyclerAdapter()
         receiverId = intent.getStringExtra("chats")
         databaseReference = FirebaseDatabase.getInstance().getReference("Users")
+        messagesReference = FirebaseDatabase.getInstance().getReference("messages")
 
         /**
          * Get the node where the users are stored in database and fetch all the users and display it
          * in a recycler view where a user can click a particular participant and start chatting
          */
-        databaseReference.addValueEventListener(object : ValueEventListener {
+        usersListener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 // userList.clear()
                 for (i in snapshot.children) {
-                    val user: Users = i.getValue(Users::class.java)!!
+                    val user = i.getValue(Users::class.java) ?: continue
                     /*
                     Do not show yourself into the participant list
                      */
@@ -54,56 +58,69 @@ class ChatActivity : AppCompatActivity() {
             override fun onCancelled(error: DatabaseError) {
             }
 
-        })
+        }
+        usersListener?.let { databaseReference.addValueEventListener(it) }
 
         btnSendMsg.setOnClickListener {
-            if (typeMsg.text.isEmpty()){
+            val messageText = typeMsg.text.toString().trim()
+            if (messageText.isEmpty()) {
                 typeMsg.error = "Can't Send Blank Text"
                 return@setOnClickListener
             }
+            val senderUid = Firebase.auth.uid ?: return@setOnClickListener
+            val targetReceiverId = receiverId ?: return@setOnClickListener
             val chatsMessage = Chats(
-                typeMsg.text.toString().trim(),
+                messageText,
                 System.currentTimeMillis().toString(),
-                Firebase.auth.uid!!, receiverId!!
-
+                senderUid,
+                targetReceiverId
             )
-            FirebaseDatabase.getInstance().reference.child("messages").push().setValue(chatsMessage)
+            messagesReference.push().setValue(chatsMessage)
             typeMsg.setText("")
         }
         readMessages()
     }
 
     private fun readMessages() {
-        FirebaseDatabase.getInstance().getReference("messages")
-            .addValueEventListener(object : ValueEventListener {
-                override fun onDataChange(snapshot: DataSnapshot) {
-                    chatList.clear()
-                    for (i in snapshot.children) {
-                        val chat: Chats = i.getValue(Chats::class.java)!!
+        messagesListener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val currentUid = Firebase.auth.currentUser?.uid ?: return
+                chatList.clear()
+                for (i in snapshot.children) {
+                    val chat = i.getValue(Chats::class.java) ?: continue
 
-                        /*
-                        The below condition will show the messages that are related to a sender and participant
-                         */
-                        if ((chat.receiver == Firebase.auth.currentUser?.uid && chat.sender == receiverId)
-                            || chat.receiver == receiverId && chat.sender == Firebase.auth.currentUser?.uid
-                        ) {
-                            chatList.add(chat)
-                        }
-                    }
-
-                    chatAdapter.updateList(chatList)
                     /*
-                    This will scroll the recycler view to the bottom position when every new message
-                    comes
+                    The below condition will show the messages that are related to a sender and participant
                      */
+                    if ((chat.receiver == currentUid && chat.sender == receiverId)
+                        || (chat.receiver == receiverId && chat.sender == currentUid)
+                    ) {
+                        chatList.add(chat)
+                    }
+                }
+
+                chatAdapter.updateList(chatList)
+                /*
+                This will scroll the recycler view to the bottom position when every new message
+                comes
+                 */
+                if (chatList.isNotEmpty()) {
                     recyclerChatCon.scrollToPosition(chatList.size - 1)
                 }
+            }
 
-                override fun onCancelled(error: DatabaseError) {
+            override fun onCancelled(error: DatabaseError) {
 
-                }
+            }
 
-            })
+        }
+        messagesListener?.let { messagesReference.addValueEventListener(it) }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        usersListener?.let { databaseReference.removeEventListener(it) }
+        messagesListener?.let { messagesReference.removeEventListener(it) }
     }
 
     private fun setRecyclerAdapter() {

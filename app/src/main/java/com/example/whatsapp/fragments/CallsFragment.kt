@@ -31,6 +31,7 @@ class CallsFragment : Fragment() {
     }
 
     private fun buildModelList() {
+        modelList.clear()
         modelList.add(CallsModel(R.drawable.john, "John"))
         modelList.add(CallsModel(R.drawable.john, "John"))
         modelList.add(CallsModel(R.drawable.john, "John"))

@@ -16,7 +16,10 @@ class ChatsViewHolder(
 
             tvUserName.text = users.profileName
             llUsers.setOnClickListener {
-                recyclerViewItemClicked.onItemClicked(adapterPosition,users)
+                val position = adapterPosition
+                if (position != RecyclerView.NO_POSITION) {
+                    recyclerViewItemClicked.onItemClicked(position, users)
+                }
             }
         }
     }

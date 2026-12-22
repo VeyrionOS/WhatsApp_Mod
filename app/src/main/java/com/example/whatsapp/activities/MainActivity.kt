@@ -29,8 +29,8 @@ class MainActivity : AppCompatActivity(), CountryCodePicker.OnCountryChangeListe
         setContentView(R.layout.activity_main)
 
         ccp = findViewById(R.id.country_code_picker)
-        ccp!!.setOnCountryChangeListener(this)
-        ccp!!.setDefaultCountryUsingNameCode("JP")
+        ccp?.setOnCountryChangeListener(this)
+        ccp?.setDefaultCountryUsingNameCode("JP")
         FirebaseApp.initializeApp(this)
         btn_otp.setOnClickListener {
             sendVerificationCode()
@@ -67,7 +67,8 @@ class MainActivity : AppCompatActivity(), CountryCodePicker.OnCountryChangeListe
         }
 
     private fun verifyCode(code: String) {
-        val credential: PhoneAuthCredential = PhoneAuthProvider.getCredential(verificationCode.toString(),code)
+        val currentVerificationCode = verificationCode ?: return
+        val credential: PhoneAuthCredential = PhoneAuthProvider.getCredential(currentVerificationCode, code)
 
     }
 
@@ -80,8 +81,9 @@ class MainActivity : AppCompatActivity(), CountryCodePicker.OnCountryChangeListe
 
 
     override fun onCountrySelected() {
-        countryCode = ccp!!.selectedCountryCode
-        countryName = ccp!!.selectedCountryName
+        val picker = ccp ?: return
+        countryCode = picker.selectedCountryCode
+        countryName = picker.selectedCountryName
 
         Toast.makeText(this, "Country Code " + countryCode, Toast.LENGTH_SHORT).show()
         Toast.makeText(this, "Country Name " + countryName, Toast.LENGTH_SHORT).show()

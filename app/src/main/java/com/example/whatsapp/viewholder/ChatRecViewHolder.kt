@@ -13,11 +13,15 @@ class ChatRecViewHolder(private val view: View):RecyclerView.ViewHolder(view) {
     fun setData(chats : Chats){
        view.apply {
            tvRecMsg.text = chats.message
-           val date = Date(chats.timeStamp.toLong())
-           val formatter: DateFormat = SimpleDateFormat("HH:mm")
-           formatter.timeZone = TimeZone.getTimeZone("UTC")
-           val dateFormatted: String = formatter.format(date)
-           tvRecTime.text = dateFormatted
+           val timestampMillis = chats.timeStamp.toLongOrNull()
+           if (timestampMillis != null) {
+               val date = Date(timestampMillis)
+               val formatter: DateFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+               formatter.timeZone = TimeZone.getTimeZone("UTC")
+               tvRecTime.text = formatter.format(date)
+           } else {
+               tvRecTime.text = ""
+           }
        }
     }
 }
